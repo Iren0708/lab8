@@ -12,20 +12,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class P2PController {
-    // поля ввода
     @FXML private TextField nickInput;
     @FXML private TextField tcpInput;
     @FXML private TextField udpInput;
     @FXML private TextField logArea;
     @FXML private ListView<String> peerList;
-
-    // кнопки
     @FXML private Button startBtn;
     @FXML private Button callBtn;
     @FXML private Button endBtn;
-    @FXML private Button pttBtn;
-
-    // слайдеры громкости
     @FXML private Slider inVolume;
     @FXML private Slider outVolume;
     @FXML private Label inLabel;
@@ -39,10 +33,7 @@ public class P2PController {
     private PeerInfo selected;
     private volatile boolean activeCall = false;
     private ScheduledExecutorService updater;
-
-    // для повторных звонков
     private String lastConnectedIp;
-    private int lastConnectedUdpPort;
 
     @FXML
     public void initialize() {
@@ -60,6 +51,9 @@ public class P2PController {
     }
 
     private void setupVolumeSliders() {
+        inVolume.setMin(0);
+        inVolume.setMax(2);
+        inVolume.setValue(1);
         inVolume.valueProperty().addListener((obs, old, val) -> {
             double v = val.doubleValue();
             inLabel.setText(String.format("%.0f%%", v * 50));
@@ -68,6 +62,9 @@ public class P2PController {
             }
         });
 
+        outVolume.setMin(0);
+        outVolume.setMax(2);
+        outVolume.setValue(1);
         outVolume.valueProperty().addListener((obs, old, val) -> {
             double v = val.doubleValue();
             outLabel.setText(String.format("%.0f%%", v * 50));
@@ -124,49 +121,25 @@ public class P2PController {
                 });
             }).start();
         } else {
-            updateStatus("не удалось подключиться к " + selected.nickname);
+            updateStatus("не удалось подключиться");
         }
     }
 
     @FXML
     private void onEnd() {
-        // отправляем сигнал о завершении
         if (signaling != null && activeCall) {
             signaling.send("CALL_END");
+            signaling.closeConnection();
         }
-
-        // останавливаем аудио
         if (audio != null) {
             audio.stopCall();
         }
 
-        // закрываем TCP соединение
-        if (signaling != null) {
-            signaling.closeConnection();
-        }
-
-        // сбрасываем состояние
         activeCall = false;
         endBtn.setDisable(true);
-        pttBtn.setDisable(true);
         muteBtn.setDisable(true);
         callBtn.setDisable(selected == null);
-
-        updateStatus("звонок завершён, готов к новому вызову");
-    }
-
-    @FXML
-    private void onPttStart() {
-        if (audio != null && activeCall) {
-            audio.setSpeaking(true);
-        }
-    }
-
-    @FXML
-    private void onPttEnd() {
-        if (audio != null) {
-            audio.setSpeaking(false);
-        }
+        updateStatus("звонок завершён, готов к новому");
     }
 
     private void startPeerUpdater() {
@@ -190,17 +163,12 @@ public class P2PController {
             if (msg.startsWith("CALL_START|")) {
                 try {
                     int remoteUdp = Integer.parseInt(msg.split("\\|")[1]);
-                    lastConnectedUdpPort = remoteUdp;
-
-                    // отвечаем
                     signaling.send("CALL_ACCEPTED|" + audio.getUdpPort());
                     updateStatus("входящий вызов, принимаю...");
-
-                    // определяем IP отправителя
                     String callerIp = signaling.getRemoteIp();
                     startAudio(callerIp, remoteUdp);
                 } catch (Exception e) {
-                    updateStatus("ошибка приёма вызова: " + e.getMessage());
+                    updateStatus("ошибка приёма вызова");
                 }
             } else if (msg.startsWith("CALL_ACCEPTED|")) {
                 try {
@@ -208,10 +176,9 @@ public class P2PController {
                     updateStatus("собеседник ответил, разговор начат");
                     startAudio(lastConnectedIp, remoteUdp);
                 } catch (Exception e) {
-                    updateStatus("ошибка: " + e.getMessage());
+                    updateStatus("ошибка");
                 }
             } else if (msg.equals("CALL_END")) {
-                // собеседник завершил звонок
                 if (activeCall) {
                     onEnd();
                     updateStatus("собеседник завершил звонок");
@@ -226,15 +193,11 @@ public class P2PController {
             activeCall = true;
             callBtn.setDisable(true);
             endBtn.setDisable(false);
-            pttBtn.setDisable(false);
             muteBtn.setDisable(false);
             muteBtn.setText("🔊 Заглушить");
-
-            // возвращаем слайдеры на сохранённые значения
             audio.setSpeakerVolume((float) inVolume.getValue());
             audio.setMicVolume((float) outVolume.getValue());
-
-            updateStatus("разговор идёт, зажми кнопку чтобы говорить");
+            updateStatus("разговор идёт");
         } catch (Exception e) {
             updateStatus("ошибка аудио: " + e.getMessage());
         }

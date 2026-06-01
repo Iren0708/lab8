@@ -9,7 +9,6 @@ import java.net.SocketException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AudioManager {
-    // параметры звука (8кГц, 16бит, моно)
     private static final int SAMPLE_RATE = 8000;
     private static final int BITS = 16;
     private static final int MONO = 1;
@@ -22,8 +21,6 @@ public class AudioManager {
     private SourceDataLine speakers;
 
     private volatile boolean inCall = false;
-    private final AtomicBoolean pushToTalk = new AtomicBoolean(false);
-
     private InetAddress remoteAddr;
     private int remoteUdpPort;
 
@@ -67,7 +64,6 @@ public class AudioManager {
         return Math.max(min, Math.min(max, v));
     }
 
-    // изменение уровня звука для 16-битных сэмплов
     private byte[] applyGain(byte[] data, float gain) {
         if (gain == 1.0f) return data;
         byte[] out = new byte[data.length];
@@ -103,28 +99,20 @@ public class AudioManager {
         if (speakers.isOpen()) { speakers.stop(); speakers.close(); }
     }
 
-    public void setSpeaking(boolean active) {
-        pushToTalk.set(active);
-    }
-
     public int getUdpPort() {
         return localUdpPort;
     }
 
-    // отправка с учётом громкости микрофона
+    // отправка с учётом громкости микрофона (непрерывно, без кнопки)
     private void sendLoop() {
         byte[] buf = new byte[BUFFER];
         while (inCall) {
-            if (pushToTalk.get()) {
-                int read = mic.read(buf, 0, buf.length);
-                if (read > 0) {
-                    byte[] processed = applyGain(buf, micLevel);
-                    try {
-                        udpSocket.send(new DatagramPacket(processed, read, remoteAddr, remoteUdpPort));
-                    } catch (IOException e) { break; }
-                }
-            } else {
-                try { Thread.sleep(5); } catch (InterruptedException e) { break; }
+            int read = mic.read(buf, 0, buf.length);
+            if (read > 0) {
+                byte[] processed = applyGain(buf, micLevel);
+                try {
+                    udpSocket.send(new DatagramPacket(processed, read, remoteAddr, remoteUdpPort));
+                } catch (IOException e) { break; }
             }
         }
     }
