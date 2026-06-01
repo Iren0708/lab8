@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="org.example.lab8.P2PController"
+            prefWidth="700" prefHeight="550">
+
+    <top>
+        <GridPane hgap="10" vgap="10">
+            <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+
+            <Label text="Ник:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+            <TextField fx:id="nickInput" text="User" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+            <Label text="TCP Port:" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+            <TextField fx:id="tcpInput" text="5000" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+            <Label text="UDP Port:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+            <TextField fx:id="udpInput" text="5001" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+            <Label text="Статус:" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+            <!-- статус теперь шире - растягивается на 2 колонки -->
+            <TextField fx:id="logArea" text="Готов к запуску" editable="false"
+                       GridPane.columnIndex="3" GridPane.rowIndex="1" GridPane.columnSpan="2" prefWidth="350"/>
+        </GridPane>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="5" right="10" bottom="5" left="10"/></padding>
+            <Label text="Доступные собеседники:"/>
+            <ListView fx:id="peerList" prefHeight="120"/>
+        </VBox>
+    </center>
+
+    <bottom>
+        <VBox spacing="10">
+            <HBox spacing="10" alignment="CENTER">
+                <padding><Insets top="5" right="10" bottom="5" left="10"/></padding>
+                <Button fx:id="startBtn" text="Запустить узел" onAction="#onStart"/>
+                <Button fx:id="callBtn" text="Позвонить" onAction="#onCall" disable="true"/>
+                <Button fx:id="endBtn" text="Завершить" onAction="#onEnd" disable="true"/>
+                <Button fx:id="pttBtn" text="Зажмите для разговора" onMousePressed="#onPttStart" onMouseReleased="#onPttEnd" disable="true"/>
+            </HBox>
+
+            <TitledPane text="Настройка громкости" expanded="true" collapsible="true">
+                <padding><Insets top="5" right="10" bottom="5" left="10"/></padding>
+                <VBox spacing="8">
+                    <HBox spacing="15" alignment="CENTER_LEFT">
+                        <Label text="Громкость динамиков:" minWidth="130"/>
+                        <Slider fx:id="inVolume" min="0" max="2" value="1" prefWidth="200" showTickLabels="true" showTickMarks="true" majorTickUnit="0.5" blockIncrement="0.05"/>
+                        <Label fx:id="inLabel" text="50%" minWidth="50"/>
+                    </HBox>
+
+                    <HBox spacing="15" alignment="CENTER_LEFT">
+                        <Label text="Чувствительность микрофона:" minWidth="130"/>
+                        <Slider fx:id="outVolume" min="0" max="2" value="1" prefWidth="200" showTickLabels="true" showTickMarks="true" majorTickUnit="0.5" blockIncrement="0.05"/>
+                        <Label fx:id="outLabel" text="50%" minWidth="50"/>
+                        <Button fx:id="muteBtn" text="🔊 Заглушить" disable="true"/>
+                    </HBox>
+                </VBox>
+            </TitledPane>
+        </VBox>
+    </bottom>
+</BorderPane>
